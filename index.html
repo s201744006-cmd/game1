@@ -1875,9 +1875,11 @@
                     sunRate -= 2.0;
                 }
 
-                // 水分過多（超過85%）且沒有下大雨時，適當地微幅加快蒸發（避免掉太快）
-                if (gameState.water > 85 && gameState.weather !== 'rainstorm') {
-                    waterDecay += 0.8;
+                // 水分過多時加快排水蒸發，避免卡在紅色警戒一直扣血
+                if (gameState.water >= 90) {
+                    waterDecay = Math.max(waterDecay + 6.0, 5.5);
+                } else if (gameState.water > 85 && gameState.weather !== 'rainstorm') {
+                    waterDecay += 1.2;
                 }
 
                 gameState.water = Math.max(0, Math.min(100, gameState.water - waterDecay * dt));
