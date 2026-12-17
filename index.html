@@ -1,0 +1,2023 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>小盆栽成長記 🌱</title>
+    <!-- 引入可愛圓潤的中文字體 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+    <!-- 引入 Tone.js 製作治癒音效 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <style>
+        :root {
+            --sky-top: #AEE2FF;
+            --sky-bottom: #E6F7FF;
+            --grass-color: #B5E693;
+            --panel-bg: rgba(255, 255, 255, 0.88);
+            --text-main: #4A3B32;
+            --water-color: #38BDF8;
+            --sun-color: #FBBF24;
+            --love-color: #FB7185;
+            --exp-color: #4ADE80;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Fredoka', 'Zen Maru Gothic', sans-serif;
+            color: var(--text-main);
+            background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-bottom) 75%, var(--grass-color) 75%, #9AD674 100%);
+            min-height: 100vh;
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            overflow: hidden;
+            position: relative;
+            transition: background 1.2s ease;
+        }
+
+        /* 夜晚模式背景 */
+        body.night-mode {
+            background: linear-gradient(180deg, #1E293B 0%, #334155 75%, #3F6212 75%, #365314 100%);
+            color: #F8FAFC;
+        }
+
+        /* 實境相機背景層 (AR 模式) */
+        #camera-feed {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: 0;
+            display: none;
+            pointer-events: none;
+        }
+
+        body.ar-mode {
+            background: transparent !important;
+        }
+        body.ar-mode #camera-feed {
+            display: block;
+        }
+        body.ar-mode .cloud {
+            opacity: 0 !important;
+        }
+        .icon-btn-small.ar-active {
+            background: #4ADE80;
+            color: #FFF;
+            border-color: #FFF;
+            box-shadow: 0 0 12px rgba(74, 222, 128, 0.7);
+        }
+
+        /* 飄動的雲朵背景 */
+        .cloud {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.85);
+            border-radius: 50px;
+            z-index: 0;
+            pointer-events: none;
+            animation: floatCloud linear infinite;
+            transition: opacity 1s;
+        }
+        body.night-mode .cloud {
+            opacity: 0.15;
+        }
+        .cloud::before, .cloud::after {
+            content: '';
+            position: absolute;
+            background: inherit;
+            border-radius: 50%;
+        }
+        .cloud-1 { width: 100px; height: 36px; top: 10%; left: -120px; animation-duration: 38s; }
+        .cloud-1::before { width: 50px; height: 50px; top: -24px; left: 16px; }
+        .cloud-1::after { width: 38px; height: 38px; top: -16px; right: 16px; }
+
+        .cloud-2 { width: 130px; height: 44px; top: 20%; left: -150px; animation-duration: 52s; animation-delay: -18s; }
+        .cloud-2::before { width: 62px; height: 62px; top: -30px; left: 22px; }
+        .cloud-2::after { width: 46px; height: 46px; top: -20px; right: 22px; }
+
+        @keyframes floatCloud {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(calc(100vw + 200px)); }
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.04); }
+        }
+
+        /* 頂部狀態欄 */
+        .hud-container {
+            width: 100%;
+            max-width: 500px;
+            padding: 14px 16px 8px;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .top-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .stage-badge {
+            background: var(--panel-bg);
+            padding: 6px 14px;
+            border-radius: 99px;
+            font-weight: 900;
+            font-size: 1rem;
+            color: var(--text-main);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            border: 3px solid #FFF;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .icon-btn-small {
+            background: var(--panel-bg);
+            border: 3px solid #FFF;
+            border-radius: 50%;
+            width: 38px;
+            height: 38px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+            transition: transform 0.15s;
+        }
+        .icon-btn-small:active { transform: scale(0.9); }
+
+        /* 數值條面板 */
+        .stats-card {
+            background: var(--panel-bg);
+            backdrop-filter: blur(8px);
+            border-radius: 22px;
+            padding: 12px 16px;
+            border: 3px solid #FFF;
+            box-shadow: 0 8px 20px rgba(74, 59, 50, 0.08);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            color: var(--text-main);
+        }
+
+        .stat-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .stat-icon {
+            font-size: 1.2rem;
+            width: 24px;
+            text-align: center;
+        }
+
+        .stat-val {
+            font-size: 0.85rem;
+            font-weight: 900;
+            width: 40px;
+            text-align: right;
+        }
+
+        .bar-wrapper {
+            flex: 1;
+            height: 14px;
+            background: #E2E8F0;
+            border-radius: 99px;
+            overflow: hidden;
+            position: relative;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.08);
+        }
+
+        .bar-fill {
+            height: 100%;
+            border-radius: 99px;
+            transition: width 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            position: relative;
+        }
+
+        /* 進度條高光 */
+        .bar-fill::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 6px;
+            right: 6px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.45);
+            border-radius: 99px;
+        }
+
+        #water-bar { background: linear-gradient(90deg, #38BDF8, #0284C7); width: 60%; }
+        #sun-bar { background: linear-gradient(90deg, #FDE047, #F59E0B); width: 60%; }
+        #exp-bar { background: linear-gradient(90deg, #86EFAC, #22C55E); width: 0%; }
+        #hp-bar { background: linear-gradient(90deg, #FB7185, #E11D48); width: 100%; }
+
+        .weather-badge {
+            background: rgba(255, 255, 255, 0.92);
+            color: #4A3B32;
+            padding: 4px 12px;
+            border-radius: 99px;
+            font-size: 0.85rem;
+            font-weight: 900;
+            border: 2px solid #FDE68A;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.08);
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            transition: all 0.3s;
+        }
+        .weather-badge.danger {
+            background: #FEE2E2;
+            border-color: #EF4444;
+            color: #B91C1C;
+            animation: pulseGlow 1.2s infinite;
+        }
+
+        /* 小飛蟲警報橫幅 */
+        .bug-alert {
+            position: fixed;
+            top: 14px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #EF4444;
+            color: #FFF;
+            padding: 8px 18px;
+            border-radius: 99px;
+            font-weight: 900;
+            font-size: 0.95rem;
+            box-shadow: 0 6px 18px rgba(239, 68, 68, 0.45);
+            border: 3px solid #FFF;
+            z-index: 90;
+            display: none;
+            align-items: center;
+            gap: 6px;
+            animation: pulseGlow 0.8s infinite;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+        .bug-alert.show {
+            display: flex;
+        }
+        /* 熱浪來襲警報橫幅 */
+        .heat-alert {
+            position: fixed;
+            top: 14px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(90deg, #F97316, #EA580C);
+            color: #FFF;
+            padding: 8px 18px;
+            border-radius: 99px;
+            font-weight: 900;
+            font-size: 0.95rem;
+            box-shadow: 0 6px 18px rgba(234, 88, 12, 0.5);
+            border: 3px solid #FEF08A;
+            z-index: 89;
+            display: none;
+            align-items: center;
+            gap: 6px;
+            animation: pulseGlow 0.8s infinite;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+        .heat-alert.show {
+            display: flex;
+        }
+        /* 水分過多/過少警報橫幅 */
+        .water-alert {
+            position: fixed;
+            top: 14px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(90deg, #0EA5E9, #0284C7);
+            color: #FFF;
+            padding: 8px 18px;
+            border-radius: 99px;
+            font-weight: 900;
+            font-size: 0.95rem;
+            box-shadow: 0 6px 18px rgba(2, 132, 199, 0.5);
+            border: 3px solid #E0F2FE;
+            z-index: 88;
+            display: none;
+            align-items: center;
+            gap: 6px;
+            animation: pulseGlow 0.8s infinite;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+        .water-alert.show {
+            display: flex;
+        }
+        .water-alert.danger {
+            background: linear-gradient(90deg, #EF4444, #DC2626);
+            border-color: #FEE2E2;
+            box-shadow: 0 6px 20px rgba(220, 38, 38, 0.6);
+        }
+
+        /* 中間遊戲舞台區域 */
+        .stage-area {
+            flex: 1;
+            width: 100%;
+            min-height: 260px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            z-index: 5;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            cursor: pointer;
+            touch-action: none;
+        }
+
+        /* 小提示氣泡 */
+        .speech-bubble {
+            position: absolute;
+            top: 8%;
+            background: #FFF;
+            color: var(--text-main);
+            padding: 8px 18px;
+            border-radius: 20px;
+            font-weight: 700;
+            font-size: 0.95rem;
+            box-shadow: 0 6px 16px rgba(0,0,0,0.1);
+            border: 3px solid #FDE68A;
+            pointer-events: none;
+            animation: floatBubble 2.5s ease-in-out infinite;
+            z-index: 8;
+            transition: opacity 0.3s, transform 0.3s;
+            max-width: 85%;
+            text-align: center;
+        }
+        .speech-bubble::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-width: 10px 10px 0;
+            border-style: solid;
+            border-color: #FFF transparent transparent transparent;
+        }
+
+        @keyframes floatBubble {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+        }
+
+        /* 底部互動按鈕區 */
+        .controls-container {
+            width: 100%;
+            max-width: 500px;
+            padding: 10px 16px 24px;
+            z-index: 10;
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .action-btn {
+            flex: 1;
+            max-width: 135px;
+            border: none;
+            border-radius: 24px;
+            padding: 12px 6px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            font-family: inherit;
+            font-weight: 900;
+            font-size: 0.95rem;
+            color: #FFF;
+            cursor: pointer;
+            position: relative;
+            transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s;
+            border: 3px solid rgba(255,255,255,0.6);
+        }
+
+        .action-btn:active {
+            transform: translateY(4px) scale(0.96);
+        }
+
+        .btn-water {
+            background: linear-gradient(180deg, #60A5FA 0%, #2563EB 100%);
+            box-shadow: 0 6px 0 #1D4ED8, 0 10px 18px rgba(37, 99, 235, 0.3);
+        }
+        .btn-water:active {
+            box-shadow: 0 2px 0 #1D4ED8, 0 4px 10px rgba(37, 99, 235, 0.3);
+        }
+        .btn-water:disabled {
+            opacity: 0.55;
+            filter: grayscale(0.4);
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .btn-sun {
+            background: linear-gradient(180deg, #FBBF24 0%, #D97706 100%);
+            box-shadow: 0 6px 0 #B45309, 0 10px 18px rgba(217, 119, 6, 0.3);
+        }
+        .btn-sun:active {
+            box-shadow: 0 2px 0 #B45309, 0 4px 10px rgba(217, 119, 6, 0.3);
+        }
+        .btn-sun.active-sun {
+            background: linear-gradient(180deg, #FDE047 0%, #EA580C 100%);
+            animation: pulseGlow 1.5s infinite;
+        }
+
+        .btn-pet {
+            background: linear-gradient(180deg, #FB7185 0%, #E11D48 100%);
+            box-shadow: 0 6px 0 #BE123C, 0 10px 18px rgba(225, 29, 72, 0.3);
+        }
+        .btn-pet:active {
+            box-shadow: 0 2px 0 #BE123C, 0 4px 10px rgba(225, 29, 72, 0.3);
+        }
+
+        .btn-fert {
+            background: linear-gradient(180deg, #A78BFA 0%, #7C3AED 100%);
+            box-shadow: 0 6px 0 #5B21B6, 0 10px 18px rgba(124, 58, 237, 0.3);
+        }
+        .btn-fert:active {
+            box-shadow: 0 2px 0 #5B21B6, 0 4px 10px rgba(124, 58, 237, 0.3);
+        }
+        .btn-fert:disabled {
+            opacity: 0.55;
+            filter: grayscale(0.4);
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .btn-replant {
+            background: linear-gradient(180deg, #4ADE80 0%, #16A34A 100%);
+            box-shadow: 0 6px 0 #15803D, 0 10px 18px rgba(22, 163, 74, 0.3);
+            position: fixed;
+            bottom: 110px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 20;
+            padding: 10px 22px;
+            border-radius: 99px;
+            color: #FFF;
+            font-family: inherit;
+            font-weight: 900;
+            font-size: 1rem;
+            border: 3px solid rgba(255,255,255,0.8);
+            cursor: pointer;
+            display: none;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-replant.show {
+            display: inline-flex;
+        }
+        .btn-replant:active {
+            transform: translateX(-50%) translateY(3px);
+            box-shadow: 0 2px 0 #15803D;
+        }
+
+        .btn-emoji {
+            font-size: 1.7rem;
+            filter: drop-shadow(0 2px 3px rgba(0,0,0,0.2));
+        }
+
+        /* 彈窗樣式 (開花慶祝 / 圖鑑 / 說明) */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(30, 41, 59, 0.65);
+            backdrop-filter: blur(5px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            padding: 20px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        .modal-overlay.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-card {
+            background: #FFFDF7;
+            border: 5px solid #FDE68A;
+            border-radius: 32px;
+            padding: 26px 22px;
+            max-width: 380px;
+            width: 100%;
+            text-align: center;
+            color: var(--text-main);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+            transform: scale(0.85);
+            transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .modal-overlay.show .modal-card {
+            transform: scale(1);
+        }
+
+        .modal-title {
+            font-size: 1.55rem;
+            font-weight: 900;
+            margin-bottom: 8px;
+            color: #D97706;
+        }
+
+        .modal-desc {
+            font-size: 0.98rem;
+            line-height: 1.5;
+            margin-bottom: 18px;
+            color: #645349;
+        }
+
+        .flower-showcase {
+            font-size: 4.5rem;
+            margin: 10px 0 16px;
+            display: inline-block;
+            animation: bounceFlower 1.2s infinite alternate ease-in-out;
+        }
+
+        @keyframes bounceFlower {
+            from { transform: scale(1) rotate(-5deg); }
+            to { transform: scale(1.12) rotate(5deg); }
+        }
+
+        .primary-modal-btn {
+            background: linear-gradient(180deg, #4ADE80 0%, #16A34A 100%);
+            color: white;
+            border: none;
+            border-radius: 99px;
+            padding: 12px 28px;
+            font-family: inherit;
+            font-size: 1.1rem;
+            font-weight: 900;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #15803D;
+            transition: transform 0.1s;
+            width: 100%;
+            margin-top: 6px;
+        }
+        .primary-modal-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #15803D;
+        }
+
+        .secondary-modal-btn {
+            background: #F1F5F9;
+            color: #475569;
+            border: none;
+            border-radius: 99px;
+            padding: 10px 24px;
+            font-family: inherit;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        /* 花朵圖鑑網格 */
+        .collection-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        .collection-item {
+            background: #FEF3C7;
+            border-radius: 16px;
+            padding: 10px 6px;
+            border: 2px solid #FDE68A;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+        .collection-item.locked {
+            background: #F1F5F9;
+            border-color: #E2E8F0;
+            opacity: 0.6;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- AR 實境相機畫面 -->
+    <video id="camera-feed" autoplay playsinline muted></video>
+
+    <!-- 裝飾雲朵 -->
+    <div class="cloud cloud-1"></div>
+    <div class="cloud cloud-2"></div>
+
+    <!-- 小飛蟲螢幕警報提示 -->
+    <div class="bug-alert" id="bug-alert">🐛 小飛蟲來了！快點牠趕走！</div>
+    <!-- 熱浪來襲螢幕警報提示 -->
+    <div class="heat-alert" id="heat-alert">🔥 熱浪來了！快按【澆澆水】降溫！</div>
+    <!-- 水分過多/過少螢幕警報提示 -->
+    <div class="water-alert" id="water-alert">💧 水分太多了！先別澆水，快曬曬太陽～</div>
+
+    <header class="hud-container">
+        <div class="top-row">
+            <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                <div class="stage-badge">
+                    <span id="stage-emoji">🌰</span>
+                    <span id="stage-name">階段 1：小種子</span>
+                </div>
+                <div class="weather-badge" id="weather-badge">🌤️ 天氣：晴朗</div>
+            </div>
+            <div style="display: flex; gap: 8px;">
+                <button class="icon-btn-small" id="btn-ar" title="開啟/關閉實境相機">📷</button>
+                <button class="icon-btn-small" id="btn-collection" title="花朵圖鑑">📖</button>
+                <button class="icon-btn-small" id="btn-sound" title="音效開關">🔊</button>
+                <button class="icon-btn-small" id="btn-help" title="玩法說明">❓</button>
+            </div>
+        </div>
+
+        <div class="stats-card">
+            <!-- 健康值 -->
+            <div class="stat-row">
+                <span class="stat-icon">❤️</span>
+                <div class="bar-wrapper">
+                    <div class="bar-fill" id="hp-bar"></div>
+                </div>
+                <span class="stat-val" id="hp-text">100%</span>
+            </div>
+            <!-- 水分值 -->
+            <div class="stat-row">
+                <span class="stat-icon">💧</span>
+                <div class="bar-wrapper">
+                    <div class="bar-fill" id="water-bar"></div>
+                </div>
+                <span class="stat-val" id="water-text">60%</span>
+            </div>
+            <!-- 陽光值 -->
+            <div class="stat-row">
+                <span class="stat-icon">☀️</span>
+                <div class="bar-wrapper">
+                    <div class="bar-fill" id="sun-bar"></div>
+                </div>
+                <span class="stat-val" id="sun-text">60%</span>
+            </div>
+            <!-- 成長值 -->
+            <div class="stat-row">
+                <span class="stat-icon">🌱</span>
+                <div class="bar-wrapper">
+                    <div class="bar-fill" id="exp-bar"></div>
+                </div>
+                <span class="stat-val" id="exp-text">0%</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- 中間遊戲舞台 -->
+    <main class="stage-area">
+        <div class="speech-bubble" id="speech-bubble">點點按鈕或摸摸我吧～</div>
+        <canvas id="gameCanvas"></canvas>
+    </main>
+
+    <!-- 繼續欣賞時顯示的重新養植物按鈕 -->
+    <button class="btn-replant" id="btn-replant">🌱 重新養植物</button>
+
+    <!-- 底部互動按鈕 -->
+    <footer class="controls-container">
+        <button class="action-btn btn-water" id="btn-water">
+            <span class="btn-emoji">🚿</span>
+            <span>澆澆水</span>
+        </button>
+        <button class="action-btn btn-sun" id="btn-sun">
+            <span class="btn-emoji">☀️</span>
+            <span id="sun-btn-label">曬太陽</span>
+        </button>
+        <button class="action-btn btn-fert" id="btn-fert">
+            <span class="btn-emoji">🧪</span>
+            <span id="fert-btn-label">施施肥</span>
+        </button>
+        <button class="action-btn btn-pet" id="btn-pet">
+            <span class="btn-emoji">💖</span>
+            <span>摸摸頭</span>
+        </button>
+    </footer>
+
+    <!-- 開花慶祝彈窗 -->
+    <div class="modal-overlay" id="bloom-modal">
+        <div class="modal-card">
+            <div class="modal-title">🎉 恭喜！小花盛開囉！</div>
+            <div class="flower-showcase" id="bloom-flower-emoji">🌻</div>
+            <h3 id="bloom-flower-name" style="margin-bottom: 6px; font-size: 1.25rem;">元氣向日葵</h3>
+            <p class="modal-desc" id="bloom-flower-desc">總是朝著陽光微笑，帶給你滿滿的正能量！</p>
+            <button class="primary-modal-btn" id="btn-new-seed">🌱 種下新種子</button>
+            <button class="secondary-modal-btn" id="btn-keep-admiring">繼續欣賞花朵</button>
+        </div>
+    </div>
+
+    <!-- 枯萎失敗彈窗 -->
+    <div class="modal-overlay" id="gameover-modal">
+        <div class="modal-card">
+            <div class="modal-title" style="color: #E11D48;">🥀 哎呀，小盆栽枯萎了…</div>
+            <div class="flower-showcase" style="animation: none;">😢</div>
+            <p class="modal-desc" id="gameover-desc">照顧小植物需要隨時注意天氣與小蟲子喔，再試一次吧！</p>
+            <button class="primary-modal-btn" id="btn-retry">🔄 重新挑戰</button>
+        </div>
+    </div>
+
+    <!-- 花朵圖鑑彈窗 -->
+    <div class="modal-overlay" id="collection-modal">
+        <div class="modal-card">
+            <div class="modal-title">📖 治癒花朵圖鑑</div>
+            <p class="modal-desc" style="margin-bottom: 12px;">每次悉心培育都有機會開出不同顏色的可愛花朵喔！</p>
+            <div class="collection-grid" id="collection-grid"></div>
+            <button class="primary-modal-btn" id="btn-close-collection">關閉圖鑑</button>
+        </div>
+    </div>
+
+    <!-- 玩法說明彈窗 -->
+    <div class="modal-overlay" id="help-modal">
+        <div class="modal-card">
+            <div class="modal-title">🌿 培育小指南</div>
+            <p class="modal-desc" style="text-align: left;">
+                1. <b>保持舒適平衡</b>：將<b>水分</b>與<b>陽光</b>維持在 <b>50% ~ 85%</b> 之間，小盆栽會開心微笑並累積成長值！<br><br>
+                2. <b>小心天氣變化</b>：遇到熱浪或大雨時要趕快調整，以免扣健康值。<br><br>
+                3. <b>驅趕小調皮</b>：偶爾會有小飛蟲飛來偷吃葉子，快<b>點擊小蟲子</b>把牠趕走，還能獲得額外成長獎勵！<br><br>
+                4. <b>施肥與撫摸</b>：使用「施施肥」可大幅增加成長與回復健康值，直接點擊花盆或按「摸摸頭」也能增加好感度喔！
+            </p>
+            <button class="primary-modal-btn" id="btn-close-help">我知道啦！</button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ==========================================
+         * 1. 音效系統 (Tone.js 合成可愛治癒音效)
+         * ==========================================
+         */
+        class SoundManager {
+            constructor() {
+                this.enabled = true;
+                this.initialized = false;
+                this.synth = null;
+            }
+
+            async init() {
+                if (this.initialized) return;
+                try {
+                    await Tone.start();
+                    this.synth = new Tone.PolySynth(Tone.Synth, {
+                        oscillator: { type: "sine" },
+                        envelope: { attack: 0.02, decay: 0.15, sustain: 0.1, release: 0.4 }
+                    }).toDestination();
+                    this.synth.volume.value = -8;
+                    this.initialized = true;
+                } catch (e) {
+                    console.warn("Audio init deferred:", e);
+                }
+            }
+
+            playWater() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.synth) return;
+                const now = Tone.now();
+                this.synth.triggerAttackRelease("E5", "16n", now);
+                this.synth.triggerAttackRelease("A5", "16n", now + 0.06);
+                this.synth.triggerAttackRelease("C6", "16n", now + 0.12);
+            }
+
+            playSun() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.synth) return;
+                const now = Tone.now();
+                this.synth.triggerAttackRelease(["C5", "E5", "G5"], "8n", now);
+            }
+
+            playPet() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.synth) return;
+                const now = Tone.now();
+                this.synth.triggerAttackRelease("G5", "16n", now);
+                this.synth.triggerAttackRelease("B5", "8n", now + 0.08);
+            }
+
+            playBugTap() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.synth) return;
+                const now = Tone.now();
+                this.synth.triggerAttackRelease("C6", "32n", now);
+                this.synth.triggerAttackRelease("G6", "16n", now + 0.05);
+            }
+
+            playLevelUp() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.synth) return;
+                const now = Tone.now();
+                const notes = ["C5", "E5", "G5", "C6"];
+                notes.forEach((note, i) => {
+                    this.synth.triggerAttackRelease(note, "8n", now + i * 0.09);
+                });
+            }
+
+            playBloom() {
+                if (!this.enabled) return;
+                this.init();
+                if (!this.synth) return;
+                const now = Tone.now();
+                const melody = ["C5", "E5", "G5", "B5", "C6", "G5", "C6"];
+                melody.forEach((note, i) => {
+                    this.synth.triggerAttackRelease(note, "8n", now + i * 0.12);
+                });
+            }
+        }
+
+        const sound = new SoundManager();
+
+        /**
+         * ==========================================
+         * 2. 遊戲核心狀態與花朵資料庫
+         * ==========================================
+         */
+        const FLOWER_TYPES = [
+            { id: 'sunflower', name: '元氣向日葵', emoji: '🌻', petalColor: '#FACC15', centerColor: '#78350F', desc: '總是朝著陽光微笑，帶給你滿滿的正能量！' },
+            { id: 'sakura', name: '粉嫩櫻花草', emoji: '🌸', petalColor: '#F9A8D4', centerColor: '#F43F5E', desc: '花瓣像棉花糖一樣軟綿綿，散發淡淡甜香。' },
+            { id: 'tulip', name: '珊瑚鬱金香', emoji: '🌷', petalColor: '#FB7185', centerColor: '#FDE047', desc: '優雅又可愛的小精靈，最喜歡和你聊天了。' },
+            { id: 'bluebell', name: '晴空藍風鈴', emoji: '💠', petalColor: '#60A5FA', centerColor: '#FEF08A', desc: '微風吹過時，彷彿能聽到清脆的風鈴聲。' },
+            { id: 'lavender', name: '夢幻薰衣草', emoji: '🪻', petalColor: '#C084FC', centerColor: '#FEF9C3', desc: '溫柔的紫色小花，陪伴你度過每個寧靜時刻。' },
+            { id: 'rainbow', name: '奇蹟七彩花', emoji: '🌈', petalColor: 'RAINBOW', centerColor: '#F59E0B', desc: '傳說中只有充滿愛心才能種出的夢幻花朵！' }
+        ];
+
+        const STAGES = [
+            { level: 0, name: '階段 1：小種子', emoji: '🌰', reqExp: 25 },
+            { level: 1, name: '階段 2：小嫩芽', emoji: '🌱', reqExp: 50 },
+            { level: 2, name: '階段 3：茂密幼苗', emoji: '🌿', reqExp: 75 },
+            { level: 3, name: '階段 4：含苞待放', emoji: '🌷', reqExp: 100 },
+            { level: 4, name: '階段 5：燦爛開花', emoji: '🌸', reqExp: 100 }
+        ];
+
+        const gameState = {
+            water: 60,          // 0 - 100
+            sun: 60,            // 0 - 100
+            exp: 0,             // 0 - 100 (總進度百分比)
+            hp: 100,            // 0 - 100 (健康值)
+            stage: 0,           // 0:種子, 1:嫩芽, 2:幼苗, 3:花苞, 4:開花
+            isSunActive: true,  // true:白天曬太陽, false:遮陽/夜晚休息
+            flowerType: FLOWER_TYPES[0],
+            unlockedFlowers: ['sunflower'],
+            hasShownBloomModal: false,
+            isGameOver: false,
+
+            // 進階挑戰機制
+            weather: 'normal',  // 'normal' | 'heatwave' | 'rainstorm' | 'cloudy'
+            weatherTimer: 12,   // 距離下次天氣變化秒數
+            waterCooldown: 0,   // 澆水冷卻時間 (1秒)
+            fertCooldown: 0,    // 施肥冷卻時間 (2秒)
+            score: 0,           // 培育分數
+
+            // 動畫表現參數
+            potBounce: 0,       // 花盆彈跳動畫 (0 ~ 1)
+            plantSway: 0,       // 植物搖擺相位
+            blinkTimer: 0,      // 眨眼計時器
+            isBlinking: false,
+            happyTimer: 0,      // 開心表情持續時間
+            wateringCanAnim: 0, // 澆水壺動畫進度 (0 ~ 1)
+            sunRayAngle: 0,     // 太陽光芒旋轉
+            lastSpeechTime: 0
+        };
+
+        // 載入本地存檔（花朵圖鑑）
+        try {
+            const saved = localStorage.getItem('cute_plant_unlocked');
+            if (saved) {
+                gameState.unlockedFlowers = JSON.parse(saved);
+            }
+        } catch (e) {}
+
+        function pickRandomFlower() {
+            const pool = FLOWER_TYPES;
+            const chosen = pool[Math.floor(Math.random() * pool.length)];
+            gameState.flowerType = chosen;
+        }
+        pickRandomFlower();
+
+        /**
+         * ==========================================
+         * 3. 粒子與小蟲子系統
+         * ==========================================
+         */
+        let particles = [];
+        let bugs = [];
+
+        function spawnParticles(x, y, type, count = 8) {
+            for (let i = 0; i < count; i++) {
+                const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+                const speed = 1.5 + Math.random() * 2.8;
+                particles.push({
+                    x,
+                    y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - (type === 'water' ? 1 : 2.5),
+                    size: type === 'heart' ? 14 + Math.random() * 6 : 6 + Math.random() * 5,
+                    alpha: 1,
+                    type, // 'water', 'sun', 'heart', 'sparkle'
+                    gravity: type === 'water' ? 0.18 : -0.03,
+                    life: 1.0,
+                    decay: 0.018 + Math.random() * 0.012
+                });
+            }
+        }
+
+        function spawnBug(canvasWidth, canvasHeight) {
+            if (bugs.length >= 2 || gameState.stage === 0) return;
+            const fromLeft = Math.random() > 0.5;
+            bugs.push({
+                x: fromLeft ? -30 : canvasWidth + 30,
+                y: canvasHeight * (0.35 + Math.random() * 0.2),
+                targetX: canvasWidth * 0.5 + (Math.random() - 0.5) * 80,
+                targetY: canvasHeight * 0.52 + (Math.random() - 0.5) * 40,
+                wingPhase: 0,
+                scale: 1,
+                scared: false,
+                age: 0 // 記錄蟲子出現時間（超過1秒開始扣血）
+            });
+            setSpeech("哎呀！有小飛蟲來了，快點牠趕走！🐛", true);
+        }
+
+        /**
+         * ==========================================
+         * 4. UI 更新與對話氣泡邏輯
+         * ==========================================
+         */
+        const ui = {
+            waterBar: document.getElementById('water-bar'),
+            waterText: document.getElementById('water-text'),
+            sunBar: document.getElementById('sun-bar'),
+            sunText: document.getElementById('sun-text'),
+            expBar: document.getElementById('exp-bar'),
+            expText: document.getElementById('exp-text'),
+            hpBar: document.getElementById('hp-bar'),
+            hpText: document.getElementById('hp-text'),
+            weatherBadge: document.getElementById('weather-badge'),
+            bugAlert: document.getElementById('bug-alert'),
+            heatAlert: document.getElementById('heat-alert'),
+            waterAlert: document.getElementById('water-alert'),
+            stageEmoji: document.getElementById('stage-emoji'),
+            stageName: document.getElementById('stage-name'),
+            speechBubble: document.getElementById('speech-bubble'),
+            btnSun: document.getElementById('btn-sun'),
+            sunBtnLabel: document.getElementById('sun-btn-label'),
+            btnWater: document.getElementById('btn-water'),
+            waterBtnLabel: document.getElementById('btn-water').querySelector('span:last-child'),
+            btnFert: document.getElementById('btn-fert'),
+            fertBtnLabel: document.getElementById('fert-btn-label')
+        };
+
+        function setSpeech(text, force = false) {
+            const now = Date.now();
+            if (!force && now - gameState.lastSpeechTime < 2800) return;
+            gameState.lastSpeechTime = now;
+            ui.speechBubble.textContent = text;
+        }
+
+        function updateUI() {
+            const w = Math.round(gameState.water);
+            const s = Math.round(gameState.sun);
+            const e = Math.min(100, Math.round(gameState.exp));
+            const hp = Math.max(0, Math.round(gameState.hp));
+
+            ui.waterBar.style.width = `${w}%`;
+            ui.waterText.textContent = `${w}%`;
+
+            ui.sunBar.style.width = `${s}%`;
+            ui.sunText.textContent = `${s}%`;
+
+            ui.expBar.style.width = `${e}%`;
+            ui.expText.textContent = `${e}%`;
+
+            ui.hpBar.style.width = `${hp}%`;
+            ui.hpText.textContent = `${hp}%`;
+
+            // 小飛蟲、熱浪與水分過多/過少螢幕提示開關
+            if (bugs.length > 0 && !gameState.isGameOver) {
+                ui.bugAlert.classList.add('show');
+                ui.heatAlert.classList.remove('show');
+                ui.waterAlert.classList.remove('show');
+            } else if (gameState.water >= 90 && !gameState.isGameOver) {
+                ui.bugAlert.classList.remove('show');
+                ui.heatAlert.classList.remove('show');
+                ui.waterAlert.textContent = '🚨 紅色警戒！水分太滿快淹水啦！';
+                ui.waterAlert.classList.add('show', 'danger');
+            } else if (gameState.water > 85 && !gameState.isGameOver) {
+                ui.bugAlert.classList.remove('show');
+                ui.heatAlert.classList.remove('show');
+                ui.waterAlert.textContent = '💧 水分太多了！先別澆水，快曬曬太陽～';
+                ui.waterAlert.classList.remove('danger');
+                ui.waterAlert.classList.add('show');
+            } else if (gameState.water < 50 && !gameState.isGameOver) {
+                ui.bugAlert.classList.remove('show');
+                ui.heatAlert.classList.remove('show');
+                ui.waterAlert.textContent = '💧 水分低於50%啦！快按【澆澆水】補水！';
+                ui.waterAlert.classList.remove('danger');
+                ui.waterAlert.classList.add('show');
+            } else if (gameState.weather === 'heatwave' && !gameState.isGameOver) {
+                ui.bugAlert.classList.remove('show');
+                ui.heatAlert.classList.add('show');
+                ui.waterAlert.classList.remove('show', 'danger');
+            } else {
+                ui.bugAlert.classList.remove('show');
+                ui.heatAlert.classList.remove('show');
+                ui.waterAlert.classList.remove('show', 'danger');
+            }
+
+            ui.stageEmoji.textContent = gameState.stage === 4 ? gameState.flowerType.emoji : STAGES[gameState.stage].emoji;
+            ui.stageName.textContent = gameState.stage === 4 ? `開花：${gameState.flowerType.name}` : STAGES[gameState.stage].name;
+
+            // 更新澆水 (1秒) 與施肥 (2秒) 冷卻顯示
+            if (gameState.waterCooldown > 0) {
+                ui.btnWater.disabled = true;
+                ui.waterBtnLabel.textContent = `${Math.ceil(gameState.waterCooldown)}秒`;
+            } else {
+                ui.btnWater.disabled = false;
+                ui.waterBtnLabel.textContent = '澆澆水';
+            }
+
+            if (gameState.fertCooldown > 0) {
+                ui.btnFert.disabled = true;
+                ui.fertBtnLabel.textContent = `${Math.ceil(gameState.fertCooldown)}秒`;
+            } else {
+                ui.btnFert.disabled = false;
+                ui.fertBtnLabel.textContent = '施施肥';
+            }
+        }
+
+        function checkStageProgress() {
+            if (gameState.stage >= 4) return;
+
+            let newStage = 0;
+            if (gameState.exp >= 100) newStage = 4;
+            else if (gameState.exp >= 75) newStage = 3;
+            else if (gameState.exp >= 50) newStage = 2;
+            else if (gameState.exp >= 25) newStage = 1;
+
+            if (newStage > gameState.stage) {
+                gameState.stage = newStage;
+                gameState.potBounce = 1.0;
+                gameState.happyTimer = 2.0;
+                spawnParticles(canvas.width / 2, canvas.height * 0.55, 'sparkle', 16);
+
+                if (newStage === 4) {
+                    sound.playBloom();
+                    setSpeech(`太棒了！${gameState.flowerType.name} 盛開囉！${gameState.flowerType.emoji}`, true);
+                    triggerBloomCelebration();
+                } else {
+                    sound.playLevelUp();
+                    setSpeech(`哇！我長大成「${STAGES[newStage].name}」啦！${STAGES[newStage].emoji}`, true);
+                }
+            }
+        }
+
+        function triggerBloomCelebration() {
+            if (gameState.hasShownBloomModal) return;
+            gameState.hasShownBloomModal = true;
+
+            // 解鎖圖鑑
+            if (!gameState.unlockedFlowers.includes(gameState.flowerType.id)) {
+                gameState.unlockedFlowers.push(gameState.flowerType.id);
+                try {
+                    localStorage.setItem('cute_plant_unlocked', JSON.stringify(gameState.unlockedFlowers));
+                } catch (e) {}
+            }
+
+            document.getElementById('bloom-flower-emoji').textContent = gameState.flowerType.emoji;
+            document.getElementById('bloom-flower-name').textContent = gameState.flowerType.name;
+            document.getElementById('bloom-flower-desc').textContent = gameState.flowerType.desc;
+
+            setTimeout(() => {
+                document.getElementById('bloom-modal').classList.add('show');
+            }, 700);
+        }
+
+        /**
+         * ==========================================
+         * 5. 互動事件處理
+         * ==========================================
+         */
+        // 澆水按鈕 (1秒冷卻，灰色冷卻樣式)
+        document.getElementById('btn-water').addEventListener('click', () => {
+            if (gameState.isGameOver || gameState.waterCooldown > 0) return;
+            sound.playWater();
+            gameState.waterCooldown = 1; // 顯示 1 秒冷卻
+            gameState.water = Math.min(100, gameState.water + 18);
+            gameState.potBounce = 0.8;
+            gameState.wateringCanAnim = 1.0;
+            gameState.happyTimer = 1.5;
+
+            spawnParticles(canvas.width / 2, canvas.height * 0.45, 'water', 10);
+
+            if (gameState.water > 90) {
+                setSpeech("咕嚕咕嚕～喝太飽啦，水快滿出來囉！💦", true);
+            } else {
+                gameState.exp = Math.min(100, gameState.exp + 5.5);
+                gameState.hp = Math.min(100, gameState.hp + 6);
+                setSpeech("清涼的水真好喝，精神都恢復囉！💧❤️", true);
+            }
+            checkStageProgress();
+            updateUI();
+        });
+
+        // 曬太陽 / 遮陽切換按鈕
+        ui.btnSun.addEventListener('click', () => {
+            if (gameState.isGameOver) return;
+            gameState.isSunActive = !gameState.isSunActive;
+            sound.playSun();
+            gameState.potBounce = 0.6;
+
+            if (gameState.isSunActive) {
+                document.body.classList.remove('night-mode');
+                ui.btnSun.classList.add('active-sun');
+                ui.sunBtnLabel.textContent = '曬太陽中';
+                spawnParticles(canvas.width * 0.78, canvas.height * 0.16, 'sun', 12);
+                setSpeech("暖洋洋的陽光最舒服了！☀️", true);
+            } else {
+                document.body.classList.add('night-mode');
+                ui.btnSun.classList.remove('active-sun');
+                ui.sunBtnLabel.textContent = '遮陽休息';
+                setSpeech("拉上遮陽棚，在涼爽的晚風中休息一會兒～🌙", true);
+            }
+        });
+        // 預設白天狀態
+        ui.btnSun.classList.add('active-sun');
+        ui.sunBtnLabel.textContent = '曬太陽中';
+
+        // 摸摸頭按鈕
+        function petPlant() {
+            if (gameState.isGameOver) return;
+            sound.playPet();
+            gameState.potBounce = 1.0;
+            gameState.happyTimer = 1.8;
+            gameState.exp = Math.min(100, gameState.exp + 1.8);
+            spawnParticles(canvas.width / 2, canvas.height * 0.52, 'heart', 7);
+
+            const loveQuotes = [
+                "最喜歡你摸摸我了！蹭蹭～💖",
+                "感覺充滿了愛與力量呢！✨",
+                "嘿嘿，好癢喔～再多陪陪我嘛！🥰",
+                "有你在身邊，每天都是好天氣！🌈"
+            ];
+            setSpeech(loveQuotes[Math.floor(Math.random() * loveQuotes.length)], true);
+            checkStageProgress();
+            updateUI();
+        }
+
+        document.getElementById('btn-pet').addEventListener('click', petPlant);
+
+        // 施肥按鈕 (2秒冷卻，成長更快)
+        ui.btnFert.addEventListener('click', () => {
+            if (gameState.fertCooldown > 0 || gameState.isGameOver) return;
+            sound.playLevelUp();
+            gameState.fertCooldown = 2; // 顯示 2 秒冷卻
+            gameState.exp = Math.min(100, gameState.exp + 14);
+            gameState.hp = Math.min(100, gameState.hp + 20);
+            gameState.potBounce = 1.0;
+            gameState.happyTimer = 2.0;
+            spawnParticles(canvas.width / 2, canvas.height * 0.55, 'sparkle', 14);
+            setSpeech("哇～營養滿分的肥料，感覺長高了一大截！🧪✨", true);
+            checkStageProgress();
+            updateUI();
+        });
+
+        // 重新挑戰按鈕
+        document.getElementById('btn-retry').addEventListener('click', () => {
+            document.getElementById('gameover-modal').classList.remove('show');
+            resetGame();
+        });
+
+        function resetGame() {
+            gameState.water = 60;
+            gameState.sun = 60;
+            gameState.exp = 0;
+            gameState.hp = 100;
+            gameState.stage = 0;
+            gameState.hasShownBloomModal = false;
+            gameState.isGameOver = false;
+            gameState.weather = 'normal';
+            gameState.weatherTimer = 12;
+            gameState.waterCooldown = 0;
+            gameState.fertCooldown = 0;
+            gameState.potBounce = 1.0;
+            ui.weatherBadge.textContent = '🌤️ 天氣：晴朗';
+            ui.weatherBadge.classList.remove('danger');
+            document.getElementById('btn-replant').classList.remove('show');
+            bugs = [];
+            pickRandomFlower();
+            spawnParticles(canvas.width / 2, canvas.height * 0.6, 'sparkle', 16);
+            setSpeech("種下了一顆新種子！小心天氣變化和小蟲子喔！🌱", true);
+            updateUI();
+        }
+
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        function handleCanvasTap(clientX, clientY) {
+            if (gameState.isGameOver) return;
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            const x = (clientX - rect.left) * scaleX;
+            const y = (clientY - rect.top) * scaleY;
+
+            // 1. 優先檢查是否點到小飛蟲（加大感應範圍，小朋友更容易點到）
+            for (let i = bugs.length - 1; i >= 0; i--) {
+                const b = bugs[i];
+                if (Math.hypot(x - b.x, y - b.y) < 65 * Math.max(scaleX, scaleY)) {
+                    bugs.splice(i, 1);
+                    sound.playBugTap();
+                    spawnParticles(b.x, b.y, 'sparkle', 8);
+                    gameState.exp = Math.min(100, gameState.exp + 4);
+                    setSpeech("好耶！把調皮的小飛蟲趕走囉！✨", true);
+                    checkStageProgress();
+                    updateUI();
+                    return;
+                }
+            }
+
+            // 2. 檢查是否點到花盆或植物區域
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height * 0.62;
+            if (Math.hypot(x - centerX, y - centerY) < 130 * Math.max(scaleX, scaleY)) {
+                petPlant();
+            }
+        }
+
+        canvas.addEventListener('pointerdown', (e) => {
+            handleCanvasTap(e.clientX, e.clientY);
+        });
+
+        // 實境相機 (AR) 開關
+        let cameraStream = null;
+        const btnAr = document.getElementById('btn-ar');
+        const videoEl = document.getElementById('camera-feed');
+
+        async function toggleARCamera() {
+            if (cameraStream) {
+                cameraStream.getTracks().forEach(track => track.stop());
+                cameraStream = null;
+                videoEl.srcObject = null;
+                document.body.classList.remove('ar-mode');
+                btnAr.classList.remove('ar-active');
+                setSpeech("已切回可愛的森林卡通背景啦！🌳", true);
+                return;
+            }
+
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                setSpeech("這個瀏覽器不支援實境相機喔～繼續用卡通背景玩吧！", true);
+                return;
+            }
+
+            try {
+                cameraStream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: { ideal: "environment" } },
+                    audio: false
+                });
+                videoEl.srcObject = cameraStream;
+                await videoEl.play();
+                document.body.classList.add('ar-mode');
+                btnAr.classList.add('ar-active');
+                sound.playSun();
+                setSpeech("哇！小盆栽來到你的真實世界啦！📷✨", true);
+            } catch (err) {
+                console.warn("Camera access denied or unavailable:", err);
+                setSpeech("開啟相機失敗（請確認已允許相機權限），先用卡通背景吧！", true);
+            }
+        }
+
+        btnAr.addEventListener('click', toggleARCamera);
+
+        document.getElementById('btn-sound').addEventListener('click', (e) => {
+            sound.enabled = !sound.enabled;
+            e.currentTarget.textContent = sound.enabled ? '🔊' : '🔇';
+        });
+
+        document.getElementById('btn-help').addEventListener('click', () => {
+            document.getElementById('help-modal').classList.add('show');
+        });
+        document.getElementById('btn-close-help').addEventListener('click', () => {
+            document.getElementById('help-modal').classList.remove('show');
+        });
+
+        document.getElementById('btn-collection').addEventListener('click', () => {
+            renderCollectionGrid();
+            document.getElementById('collection-modal').classList.add('show');
+        });
+        document.getElementById('btn-close-collection').addEventListener('click', () => {
+            document.getElementById('collection-modal').classList.remove('show');
+        });
+
+        function renderCollectionGrid() {
+            const grid = document.getElementById('collection-grid');
+            grid.innerHTML = '';
+            FLOWER_TYPES.forEach(flower => {
+                const isUnlocked = gameState.unlockedFlowers.includes(flower.id);
+                const div = document.createElement('div');
+                div.className = `collection-item ${isUnlocked ? '' : 'locked'}`;
+                div.innerHTML = `
+                    <div style="font-size: 2.2rem;">${isUnlocked ? flower.emoji : '❔'}</div>
+                    <div style="font-size: 0.78rem; font-weight: 800;">${isUnlocked ? flower.name : '尚未解鎖'}</div>
+                `;
+                grid.appendChild(div);
+            });
+        }
+
+        // 開花彈窗按鈕
+        document.getElementById('btn-keep-admiring').addEventListener('click', () => {
+            document.getElementById('bloom-modal').classList.remove('show');
+            document.getElementById('btn-replant').classList.add('show');
+        });
+
+        document.getElementById('btn-new-seed').addEventListener('click', () => {
+            document.getElementById('bloom-modal').classList.remove('show');
+            resetGame();
+        });
+
+        document.getElementById('btn-replant').addEventListener('click', () => {
+            resetGame();
+        });
+
+        /**
+         * ==========================================
+         * 6. 卡通可愛風格 Canvas 繪圖引擎
+         * ==========================================
+         */
+        function resizeCanvas() {
+            const container = canvas.parentElement;
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = container.clientWidth * dpr;
+            canvas.height = container.clientHeight * dpr;
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        function drawCelestialBody(w, h) {
+            const cx = w * 0.82;
+            const cy = h * 0.14;
+
+            ctx.save();
+            ctx.translate(cx, cy);
+
+            if (gameState.isSunActive) {
+                ctx.rotate(gameState.sunRayAngle);
+                ctx.strokeStyle = 'rgba(253, 224, 71, 0.65)';
+                ctx.lineWidth = 6;
+                ctx.lineCap = 'round';
+                for (let i = 0; i < 8; i++) {
+                    ctx.rotate(Math.PI / 4);
+                    ctx.beginPath();
+                    ctx.moveTo(34, 0);
+                    ctx.lineTo(46, 0);
+                    ctx.stroke();
+                }
+                ctx.rotate(-gameState.sunRayAngle);
+
+                ctx.fillStyle = '#FACC15';
+                ctx.beginPath();
+                ctx.arc(0, 0, 26, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.lineWidth = 3;
+                ctx.strokeStyle = '#F59E0B';
+                ctx.stroke();
+
+                ctx.fillStyle = '#78350F';
+                ctx.beginPath();
+                ctx.arc(-8, -3, 2.5, 0, Math.PI * 2);
+                ctx.arc(8, -3, 2.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.arc(0, 2, 5, 0.1 * Math.PI, 0.9 * Math.PI);
+                ctx.lineWidth = 2.2;
+                ctx.strokeStyle = '#78350F';
+                ctx.stroke();
+            } else {
+                ctx.fillStyle = '#FEF08A';
+                ctx.beginPath();
+                ctx.arc(0, 0, 24, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#1E293B';
+                ctx.beginPath();
+                ctx.arc(10, -6, 20, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.restore();
+        }
+
+        function drawGroundShadow(cx, baseY) {
+            ctx.save();
+            ctx.fillStyle = 'rgba(74, 59, 50, 0.16)';
+            ctx.beginPath();
+            ctx.ellipse(cx, baseY + 12, 95, 18, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function drawCutePot(cx, baseY, scaleX, scaleY) {
+            ctx.save();
+            ctx.translate(cx, baseY);
+            ctx.scale(scaleX, scaleY);
+
+            const potTopW = 148;
+            const potBotW = 104;
+            const potH = 106;
+
+            ctx.fillStyle = '#6B4423';
+            ctx.beginPath();
+            ctx.ellipse(0, -potH, potTopW / 2 - 4, 16, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#F97316';
+            ctx.strokeStyle = '#7C2D12';
+            ctx.lineWidth = 4;
+
+            ctx.beginPath();
+            ctx.moveTo(-potTopW / 2 + 6, -potH + 16);
+            ctx.lineTo(-potBotW / 2, -12);
+            ctx.quadraticCurveTo(-potBotW / 2, 0, -potBotW / 2 + 14, 0);
+            ctx.lineTo(potBotW / 2 - 14, 0);
+            ctx.quadraticCurveTo(potBotW / 2, 0, potBotW / 2, -12);
+            ctx.lineTo(potTopW / 2 - 6, -potH + 16);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+            ctx.beginPath();
+            ctx.roundRect(-potTopW / 2 + 18, -potH + 24, 12, 65, 6);
+            ctx.fill();
+
+            ctx.fillStyle = '#FB923C';
+            ctx.beginPath();
+            ctx.roundRect(-potTopW / 2 - 6, -potH, potTopW + 12, 24, 12);
+            ctx.fill();
+            ctx.stroke();
+
+            const faceY = -potH * 0.42;
+            const isComfortable = (gameState.water >= 30 && gameState.water <= 85 && gameState.sun >= 30 && gameState.sun <= 85);
+            const isHappy = gameState.happyTimer > 0 || isComfortable;
+
+            ctx.fillStyle = 'rgba(244, 63, 94, 0.45)';
+            ctx.beginPath();
+            ctx.ellipse(-28, faceY + 7, 9, 5, 0, 0, Math.PI * 2);
+            ctx.ellipse(28, faceY + 7, 9, 5, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#4A3B32';
+            ctx.strokeStyle = '#4A3B32';
+            ctx.lineWidth = 3.2;
+            ctx.lineCap = 'round';
+
+            if (gameState.happyTimer > 0) {
+                ctx.beginPath();
+                ctx.arc(-18, faceY, 6, Math.PI * 1.15, Math.PI * 1.85);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.arc(18, faceY, 6, Math.PI * 1.15, Math.PI * 1.85);
+                ctx.stroke();
+            } else if (gameState.isBlinking) {
+                ctx.beginPath();
+                ctx.moveTo(-24, faceY);
+                ctx.lineTo(-12, faceY);
+                ctx.moveTo(12, faceY);
+                ctx.lineTo(24, faceY);
+                ctx.stroke();
+            } else {
+                ctx.beginPath();
+                ctx.arc(-18, faceY, 5.5, 0, Math.PI * 2);
+                ctx.arc(18, faceY, 5.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#FFF';
+                ctx.beginPath();
+                ctx.arc(-20, faceY - 2, 2, 0, Math.PI * 2);
+                ctx.arc(16, faceY - 2, 2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            ctx.strokeStyle = '#4A3B32';
+            ctx.lineWidth = 3;
+            if (isHappy) {
+                ctx.beginPath();
+                ctx.arc(0, faceY + 4, 7, 0.15 * Math.PI, 0.85 * Math.PI);
+                ctx.stroke();
+            } else {
+                ctx.beginPath();
+                ctx.arc(0, faceY + 11, 6, 1.15 * Math.PI, 1.85 * Math.PI);
+                ctx.stroke();
+            }
+
+            ctx.restore();
+        }
+
+        function drawPlant(cx, soilY, swayAngle) {
+            ctx.save();
+            ctx.translate(cx, soilY);
+
+            const stage = gameState.stage;
+            const outlineColor = '#14532D';
+
+            if (stage === 0) {
+                ctx.rotate(swayAngle * 0.4);
+                ctx.fillStyle = '#A16207';
+                ctx.strokeStyle = '#451A03';
+                ctx.lineWidth = 3.5;
+
+                ctx.beginPath();
+                ctx.moveTo(0, -26);
+                ctx.bezierCurveTo(18, -22, 18, 4, 0, 6);
+                ctx.bezierCurveTo(-18, 4, -18, -22, 0, -26);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = 'rgba(255,255,255,0.4)';
+                ctx.beginPath();
+                ctx.ellipse(-5, -12, 3, 6, -0.3, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+                return;
+            }
+
+            const stemHeights = [0, 48, 85, 115, 130];
+            const stemH = stemHeights[stage];
+
+            ctx.rotate(swayAngle);
+
+            ctx.strokeStyle = outlineColor;
+            ctx.lineWidth = 12;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.quadraticCurveTo(8, -stemH * 0.5, 0, -stemH);
+            ctx.stroke();
+
+            ctx.strokeStyle = '#4ADE80';
+            ctx.lineWidth = 6;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.quadraticCurveTo(8, -stemH * 0.5, 0, -stemH);
+            ctx.stroke();
+
+            function drawLeaf(x, y, angle, scale) {
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.rotate(angle);
+                ctx.scale(scale, scale);
+
+                ctx.fillStyle = '#22C55E';
+                ctx.strokeStyle = outlineColor;
+                ctx.lineWidth = 3.5;
+
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.bezierCurveTo(18, -22, 46, -14, 52, 0);
+                ctx.bezierCurveTo(46, 14, 18, 22, 0, 0);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.strokeStyle = '#86EFAC';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.moveTo(6, 0);
+                ctx.lineTo(36, 0);
+                ctx.stroke();
+
+                ctx.restore();
+            }
+
+            drawLeaf(-2, -stemH * 0.55, -2.5, stage === 1 ? 0.75 : 1.0);
+            drawLeaf(3, -stemH * 0.55, -0.6, stage === 1 ? 0.75 : 1.0);
+
+            if (stage >= 2) {
+                drawLeaf(0, -stemH * 0.85, -2.7, 0.85);
+                drawLeaf(2, -stemH * 0.85, -0.4, 0.85);
+            }
+
+            if (stage === 3) {
+                ctx.save();
+                ctx.translate(0, -stemH);
+                const fColor = gameState.flowerType.petalColor === 'RAINBOW' ? '#F472B6' : gameState.flowerType.petalColor;
+                ctx.fillStyle = fColor;
+                ctx.strokeStyle = '#831843';
+                ctx.lineWidth = 3.5;
+
+                ctx.beginPath();
+                ctx.moveTo(0, -36);
+                ctx.bezierCurveTo(24, -24, 22, 6, 0, 8);
+                ctx.bezierCurveTo(-22, 6, -24, -24, 0, -36);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = '#22C55E';
+                ctx.strokeStyle = outlineColor;
+                ctx.beginPath();
+                ctx.arc(0, 4, 14, 0, Math.PI);
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            if (stage === 4) {
+                ctx.save();
+                ctx.translate(0, -stemH - 6);
+
+                const petalCount = 8;
+                const rainbowColors = ['#F87171', '#FB923C', '#FACC15', '#4ADE80', '#38BDF8', '#818CF8', '#E879F9', '#FB7185'];
+
+                for (let i = 0; i < petalCount; i++) {
+                    ctx.save();
+                    ctx.rotate((Math.PI * 2 * i) / petalCount);
+
+                    ctx.fillStyle = gameState.flowerType.petalColor === 'RAINBOW'
+                        ? rainbowColors[i % rainbowColors.length]
+                        : gameState.flowerType.petalColor;
+                    ctx.strokeStyle = '#4A3B32';
+                    ctx.lineWidth = 3.2;
+
+                    ctx.beginPath();
+                    ctx.ellipse(0, -28, 13, 22, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.restore();
+                }
+
+                ctx.fillStyle = gameState.flowerType.centerColor;
+                ctx.strokeStyle = '#4A3B32';
+                ctx.lineWidth = 3.2;
+                ctx.beginPath();
+                ctx.arc(0, 0, 18, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = '#FFF';
+                ctx.beginPath();
+                ctx.arc(-6, -2, 2.5, 0, Math.PI * 2);
+                ctx.arc(6, -2, 2.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.strokeStyle = '#FFF';
+                ctx.lineWidth = 2.2;
+                ctx.beginPath();
+                ctx.arc(0, 2, 5, 0.15 * Math.PI, 0.85 * Math.PI);
+                ctx.stroke();
+
+                ctx.restore();
+            }
+
+            ctx.restore();
+        }
+
+        function drawWateringCan(cx, soilY) {
+            if (gameState.wateringCanAnim <= 0) return;
+
+            ctx.save();
+            const progress = 1 - gameState.wateringCanAnim;
+            const alpha = gameState.wateringCanAnim > 0.2 ? 1 : gameState.wateringCanAnim * 5;
+            ctx.globalAlpha = alpha;
+
+            ctx.translate(cx - 85, soilY - 145 + Math.sin(progress * Math.PI) * 10);
+            ctx.rotate(0.45);
+
+            ctx.fillStyle = '#38BDF8';
+            ctx.strokeStyle = '#0369A1';
+            ctx.lineWidth = 3.5;
+
+            ctx.beginPath();
+            ctx.roundRect(-22, -18, 44, 36, 10);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(20, 6);
+            ctx.lineTo(44, -10);
+            ctx.lineTo(48, -4);
+            ctx.lineTo(20, 14);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(-18, -4, 16, 0.5 * Math.PI, 1.6 * Math.PI);
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        function drawBugs() {
+            bugs.forEach(b => {
+                ctx.save();
+                ctx.translate(b.x, b.y);
+
+                // 醒目的閃爍提示圈，方便點擊
+                const ringPulse = 1 + Math.sin(b.wingPhase * 0.4) * 0.2;
+                ctx.strokeStyle = 'rgba(239, 68, 68, 0.85)';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(0, 0, 26 * ringPulse, 0, Math.PI * 2);
+                ctx.stroke();
+
+                const wingOffset = Math.sin(b.wingPhase) * 6;
+
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+                ctx.strokeStyle = '#64748B';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.ellipse(-6, -10 + wingOffset * 0.3, 8, 5, -0.4, 0, Math.PI * 2);
+                ctx.ellipse(6, -10 - wingOffset * 0.3, 8, 5, 0.4, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = '#A855F7';
+                ctx.strokeStyle = '#3B0764';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.ellipse(0, 0, 13, 10, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = '#FFF';
+                ctx.beginPath();
+                ctx.arc(-5, -2, 3, 0, Math.PI * 2);
+                ctx.arc(4, -2, 3, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#000';
+                ctx.beginPath();
+                ctx.arc(-5, -2, 1.5, 0, Math.PI * 2);
+                ctx.arc(4, -2, 1.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.restore();
+            });
+        }
+
+        function drawParticles() {
+            particles.forEach(p => {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, p.alpha);
+                ctx.translate(p.x, p.y);
+
+                if (p.type === 'water') {
+                    ctx.fillStyle = '#38BDF8';
+                    ctx.beginPath();
+                    ctx.arc(0, 0, p.size * 0.6, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (p.type === 'sun') {
+                    ctx.fillStyle = '#FACC15';
+                    ctx.beginPath();
+                    ctx.arc(0, 0, p.size * 0.7, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (p.type === 'heart') {
+                    ctx.font = `${Math.round(p.size)}px sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('💖', 0, 0);
+                } else if (p.type === 'sparkle') {
+                    ctx.font = `${Math.round(p.size)}px sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('✨', 0, 0);
+                }
+                ctx.restore();
+            });
+        }
+
+        /**
+         * ==========================================
+         * 7. 主遊戲迴圈 (狀態演進與畫面渲染)
+         * ==========================================
+         */
+        let lastTime = performance.now();
+        let bugSpawnTimer = 0;
+
+        function gameLoop(now) {
+            const dt = Math.min((now - lastTime) / 1000, 0.1);
+            lastTime = now;
+
+            if (!gameState.isGameOver) {
+                if (gameState.waterCooldown > 0) {
+                    gameState.waterCooldown = Math.max(0, gameState.waterCooldown - dt);
+                }
+                if (gameState.fertCooldown > 0) {
+                    gameState.fertCooldown = Math.max(0, gameState.fertCooldown - dt);
+                }
+
+                gameState.weatherTimer -= dt;
+                if (gameState.weatherTimer <= 0) {
+                    const weathers = ['normal', 'heatwave', 'rainstorm', 'cloudy'];
+                    const nextWeather = weathers[Math.floor(Math.random() * weathers.length)];
+                    gameState.weather = nextWeather;
+                    gameState.weatherTimer = 10 + Math.random() * 6;
+
+                    if (nextWeather === 'heatwave') {
+                        ui.weatherBadge.textContent = '🔥 警報：熱浪來襲';
+                        ui.weatherBadge.classList.add('danger');
+                        setSpeech("好熱啊！熱浪來襲，水分蒸發超快，快遮陽+澆水！🥵", true);
+                    } else if (nextWeather === 'rainstorm') {
+                        ui.weatherBadge.textContent = '🌧️ 警報：傾盆大雨';
+                        ui.weatherBadge.classList.add('danger');
+                        setSpeech("下大雨啦！水分一直暴漲，小心淹水囉！💦", true);
+                    } else if (nextWeather === 'cloudy') {
+                        ui.weatherBadge.textContent = '☁️ 天氣：烏雲密布';
+                        ui.weatherBadge.classList.remove('danger');
+                        setSpeech("太陽被烏雲遮住了，陽光變弱囉～☁️", true);
+                    } else {
+                        ui.weatherBadge.textContent = '🌤️ 天氣：晴朗';
+                        ui.weatherBadge.classList.remove('danger');
+                        setSpeech("天氣恢復晴朗舒適啦！🌤️", true);
+                    }
+                }
+
+                let waterDecay = gameState.isSunActive ? 2.4 : 1.3;
+                let sunRate = gameState.isSunActive ? 3.5 : -3.0;
+
+                if (gameState.weather === 'heatwave') {
+                    waterDecay += 2.8;
+                    sunRate += 2.5;
+                } else if (gameState.weather === 'rainstorm') {
+                    waterDecay = -4.5;
+                    sunRate -= 2.2;
+                } else if (gameState.weather === 'cloudy') {
+                    sunRate -= 2.0;
+                }
+
+                // 水分過多（超過85%）且沒有下大雨時，適當地微幅加快蒸發（避免掉太快）
+                if (gameState.water > 85 && gameState.weather !== 'rainstorm') {
+                    waterDecay += 0.8;
+                }
+
+                gameState.water = Math.max(0, Math.min(100, gameState.water - waterDecay * dt));
+                gameState.sun = Math.max(0, Math.min(100, gameState.sun + sunRate * dt));
+
+                const isWaterGood = gameState.water >= 30 && gameState.water <= 85;
+                const isSunGood = gameState.sun >= 30 && gameState.sun <= 85;
+                const bugPenalty = bugs.length > 0 ? 0.15 : 1.0;
+
+                if (gameState.stage < 4) {
+                    if (isWaterGood && isSunGood && bugs.length === 0) {
+                        gameState.exp = Math.min(100, gameState.exp + 1.2 * dt);
+                        gameState.hp = Math.min(100, gameState.hp + 2.5 * dt);
+                    } else {
+                        if (gameState.water > 10 && gameState.sun > 10) {
+                            gameState.exp = Math.min(100, gameState.exp + 0.2 * bugPenalty * dt);
+                        }
+                        if (!isWaterGood || !isSunGood) {
+                            gameState.hp = Math.max(0, gameState.hp - 1.2 * dt);
+                        }
+                    }
+                    checkStageProgress();
+                }
+
+                // 獨立扣血機制 1：水分太滿 (>= 90% 紅色警戒) 持續扣血
+                if (gameState.water >= 90) {
+                    gameState.hp = Math.max(0, gameState.hp - 3.5 * dt);
+                }
+
+                // 獨立扣血機制 1B：水分低於 50% 缺水持續扣血
+                if (gameState.water < 50) {
+                    gameState.hp = Math.max(0, gameState.hp - 2.0 * dt);
+                }
+
+                // 獨立扣血機制 2：小飛蟲出現超過 1 秒後未消除，每隻開始持續扣血
+                let bitingBugs = 0;
+                bugs.forEach(b => {
+                    b.age = (b.age || 0) + dt;
+                    if (b.age >= 1.0) {
+                        bitingBugs++;
+                    }
+                });
+                if (bitingBugs > 0) {
+                    gameState.hp = Math.max(0, gameState.hp - bitingBugs * 2.5 * dt);
+                }
+
+                if (gameState.hp <= 0) {
+                    gameState.isGameOver = true;
+                    document.getElementById('gameover-modal').classList.add('show');
+                }
+
+                if (bugs.length === 0) {
+                    if (gameState.water < 50) {
+                        setSpeech("好渴呀～水分低於50%了，快幫我澆澆水吧！💧");
+                    } else if (gameState.sun < 25) {
+                        setSpeech("有點冷冷暗暗的，想曬曬太陽～☀️");
+                    } else if (gameState.sun > 88 && gameState.isSunActive) {
+                        setSpeech("太陽公公太熱情啦，快幫我遮陽休息一下！🥵");
+                    } else if (gameState.water > 90) {
+                        setSpeech("水太多快淹死啦！！救命～💦");
+                    }
+                }
+
+                bugSpawnTimer += dt;
+                if (bugSpawnTimer > 7.5) {
+                    bugSpawnTimer = 0;
+                    if (Math.random() < 0.78) {
+                        spawnBug(canvas.width, canvas.height);
+                    }
+                }
+            }
+
+            // 更新小蟲子位置
+            bugs.forEach(b => {
+                b.wingPhase += dt * 28;
+                b.x += (b.targetX - b.x) * dt * 1.2;
+                b.y += (b.targetY - b.y) * dt * 1.2 + Math.sin(b.wingPhase * 0.2) * 0.6;
+            });
+
+            // 更新粒子狀態
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += p.gravity;
+                p.life -= p.decay;
+                p.alpha = p.life;
+                if (p.life <= 0) particles.splice(i, 1);
+            }
+
+            // 更新動畫參數
+            gameState.plantSway += dt * 2.2;
+            gameState.sunRayAngle += dt * 0.4;
+            if (gameState.potBounce > 0) gameState.potBounce = Math.max(0, gameState.potBounce - dt * 2.5);
+            if (gameState.happyTimer > 0) gameState.happyTimer = Math.max(0, gameState.happyTimer - dt);
+            if (gameState.wateringCanAnim > 0) gameState.wateringCanAnim = Math.max(0, gameState.wateringCanAnim - dt * 1.3);
+
+            // 自然眨眼邏輯
+            gameState.blinkTimer += dt;
+            if (!gameState.isBlinking && gameState.blinkTimer > 3.2) {
+                gameState.isBlinking = true;
+                gameState.blinkTimer = 0;
+            } else if (gameState.isBlinking && gameState.blinkTimer > 0.16) {
+                gameState.isBlinking = false;
+                gameState.blinkTimer = 0;
+            }
+
+            updateUI();
+
+            // 清空並重繪 Canvas
+            const w = canvas.width;
+            const h = canvas.height;
+            ctx.clearRect(0, 0, w, h);
+
+            const cx = w / 2;
+            const potBaseY = h * 0.86;
+
+            const bounceWave = Math.sin(gameState.potBounce * Math.PI);
+            const scaleX = 1 + bounceWave * 0.12;
+            const scaleY = 1 - bounceWave * 0.10;
+            const soilY = potBaseY - 96 * scaleY;
+            const swayAngle = Math.sin(gameState.plantSway) * 0.06;
+
+            drawCelestialBody(w, h);
+            drawGroundShadow(cx, potBaseY);
+            drawPlant(cx, soilY, swayAngle);
+            drawCutePot(cx, potBaseY, scaleX, scaleY);
+            drawWateringCan(cx, soilY);
+            drawBugs();
+            drawParticles();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // 啟動遊戲
+        window.onload = function () {
+            resizeCanvas();
+            updateUI();
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>
