@@ -30,6 +30,12 @@
             user-select: none;
             -webkit-user-select: none;
             -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+
+        html, body {
+            touch-action: manipulation;
+            overscroll-behavior: none;
         }
 
         body {
@@ -2020,6 +2026,22 @@
             updateUI();
             requestAnimationFrame(gameLoop);
         };
+
+        // 防止 iOS / iPadOS Safari 快速連點或雙指捏合自動放大網頁
+        document.addEventListener('gesturestart', (e) => {
+            e.preventDefault();
+        });
+        document.addEventListener('dblclick', (e) => {
+            e.preventDefault();
+        });
+        let lastTouchEndTime = 0;
+        document.addEventListener('touchend', (e) => {
+            const now = Date.now();
+            if (now - lastTouchEndTime <= 300) {
+                e.preventDefault();
+            }
+            lastTouchEndTime = now;
+        }, { passive: false });
     </script>
 </body>
 </html>
