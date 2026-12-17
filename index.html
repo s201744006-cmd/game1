@@ -1401,55 +1401,113 @@
         window.addEventListener('resize', resizeCanvas);
 
         function drawCelestialBody(w, h) {
-            const cx = w * 0.82;
-            const cy = h * 0.14;
+            const cx = Math.min(w * 0.78, w - 70);
+            const cy = Math.max(h * 0.16, 70);
 
             ctx.save();
             ctx.translate(cx, cy);
 
             if (gameState.isSunActive) {
                 ctx.rotate(gameState.sunRayAngle);
-                ctx.strokeStyle = 'rgba(253, 224, 71, 0.65)';
-                ctx.lineWidth = 6;
+                ctx.strokeStyle = 'rgba(253, 224, 71, 0.7)';
+                ctx.lineWidth = 7;
                 ctx.lineCap = 'round';
                 for (let i = 0; i < 8; i++) {
                     ctx.rotate(Math.PI / 4);
                     ctx.beginPath();
-                    ctx.moveTo(34, 0);
-                    ctx.lineTo(46, 0);
+                    ctx.moveTo(42, 0);
+                    ctx.lineTo(56, 0);
                     ctx.stroke();
                 }
                 ctx.rotate(-gameState.sunRayAngle);
 
+                // 太陽柔和光暈
+                const sunGlow = ctx.createRadialGradient(0, 0, 20, 0, 0, 62);
+                sunGlow.addColorStop(0, 'rgba(250, 204, 21, 0.5)');
+                sunGlow.addColorStop(1, 'rgba(250, 204, 21, 0)');
+                ctx.fillStyle = sunGlow;
+                ctx.beginPath();
+                ctx.arc(0, 0, 62, 0, Math.PI * 2);
+                ctx.fill();
+
                 ctx.fillStyle = '#FACC15';
                 ctx.beginPath();
-                ctx.arc(0, 0, 26, 0, Math.PI * 2);
+                ctx.arc(0, 0, 36, 0, Math.PI * 2);
                 ctx.fill();
-                ctx.lineWidth = 3;
+                ctx.lineWidth = 3.5;
                 ctx.strokeStyle = '#F59E0B';
                 ctx.stroke();
 
                 ctx.fillStyle = '#78350F';
                 ctx.beginPath();
-                ctx.arc(-8, -3, 2.5, 0, Math.PI * 2);
-                ctx.arc(8, -3, 2.5, 0, Math.PI * 2);
+                ctx.arc(-10, -4, 3.2, 0, Math.PI * 2);
+                ctx.arc(10, -4, 3.2, 0, Math.PI * 2);
                 ctx.fill();
 
                 ctx.beginPath();
-                ctx.arc(0, 2, 5, 0.1 * Math.PI, 0.9 * Math.PI);
-                ctx.lineWidth = 2.2;
+                ctx.arc(0, 3, 7, 0.1 * Math.PI, 0.9 * Math.PI);
+                ctx.lineWidth = 2.6;
                 ctx.strokeStyle = '#78350F';
                 ctx.stroke();
             } else {
-                ctx.fillStyle = '#FEF08A';
+                // 月亮柔和光暈
+                const moonGlow = ctx.createRadialGradient(0, 0, 22, 0, 0, 68);
+                moonGlow.addColorStop(0, 'rgba(254, 240, 138, 0.55)');
+                moonGlow.addColorStop(1, 'rgba(254, 240, 138, 0)');
+                ctx.fillStyle = moonGlow;
                 ctx.beginPath();
-                ctx.arc(0, 0, 24, 0, Math.PI * 2);
+                ctx.arc(0, 0, 68, 0, Math.PI * 2);
                 ctx.fill();
 
-                ctx.fillStyle = '#1E293B';
+                // 完整圓潤的滿月
+                ctx.fillStyle = '#FEF08A';
                 ctx.beginPath();
-                ctx.arc(10, -6, 20, 0, Math.PI * 2);
+                ctx.arc(0, 0, 34, 0, Math.PI * 2);
                 ctx.fill();
+                ctx.lineWidth = 3.5;
+                ctx.strokeStyle = '#F59E0B';
+                ctx.stroke();
+
+                // 可愛的月球小坑洞（柔和裝飾）
+                ctx.fillStyle = 'rgba(245, 158, 11, 0.18)';
+                ctx.beginPath();
+                ctx.arc(-14, -10, 6, 0, Math.PI * 2);
+                ctx.arc(14, 10, 5, 0, Math.PI * 2);
+                ctx.arc(10, -14, 3.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                // 月亮睡覺/微笑表情
+                ctx.strokeStyle = '#92400E';
+                ctx.lineWidth = 2.5;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.arc(-10, -2, 4.5, 0.15 * Math.PI, 0.85 * Math.PI);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.arc(10, -2, 4.5, 0.15 * Math.PI, 0.85 * Math.PI);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.arc(0, 6, 6, 0.15 * Math.PI, 0.85 * Math.PI);
+                ctx.stroke();
+
+                // 周圍小星星裝飾
+                const drawStar = (sx, sy, sr) => {
+                    ctx.save();
+                    ctx.translate(sx, sy);
+                    ctx.fillStyle = '#FEF9C3';
+                    ctx.beginPath();
+                    for (let i = 0; i < 4; i++) {
+                        ctx.rotate(Math.PI / 2);
+                        ctx.lineTo(0, -sr);
+                        ctx.quadraticCurveTo(0, 0, sr * 0.35, -sr * 0.35);
+                    }
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.restore();
+                };
+                drawStar(-38, -22, 8);
+                drawStar(38, -18, 7);
+                drawStar(-32, 24, 6);
             }
             ctx.restore();
         }
