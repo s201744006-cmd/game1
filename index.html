@@ -1013,6 +1013,10 @@
             ui.speechBubble.textContent = text;
         }
 
+        // 用於防止頂部警報橫幅在臨界值附近輪流閃爍
+        let lastAlertType = 'none';
+        let lastAlertChangeTime = 0;
+
         function updateUI() {
             const w = Math.round(gameState.water);
             const s = Math.round(gameState.sun);
@@ -1031,36 +1035,46 @@
             ui.hpBar.style.width = `${hp}%`;
             ui.hpText.textContent = `${hp}%`;
 
-            // 小飛蟲、熱浪與水分過多/過少螢幕提示開關
-            if (bugs.length > 0 && !gameState.isGameOver) {
-                ui.bugAlert.classList.add('show');
-                ui.heatAlert.classList.remove('show');
-                ui.waterAlert.classList.remove('show');
-            } else if (gameState.water >= 90 && !gameState.isGameOver) {
-                ui.bugAlert.classList.remove('show');
-                ui.heatAlert.classList.remove('show');
-                ui.waterAlert.textContent = '🚨 紅色警戒！水分太滿快淹水啦！';
-                ui.waterAlert.classList.add('show', 'danger');
-            } else if (gameState.water > 85 && !gameState.isGameOver) {
-                ui.bugAlert.classList.remove('show');
-                ui.heatAlert.classList.remove('show');
-                ui.waterAlert.textContent = '💧 水分太多了！先別澆水，快曬曬太陽～';
-                ui.waterAlert.classList.remove('danger');
-                ui.waterAlert.classList.add('show');
-            } else if (gameState.water < 50 && !gameState.isGameOver) {
-                ui.bugAlert.classList.remove('show');
-                ui.heatAlert.classList.remove('show');
-                ui.waterAlert.textContent = '💧 水分低於50%啦！快按【澆澆水】補水！';
-                ui.waterAlert.classList.remove('danger');
-                ui.waterAlert.classList.add('show');
-            } else if (gameState.weather === 'heatwave' && !gameState.isGameOver) {
-                ui.bugAlert.classList.remove('show');
-                ui.heatAlert.classList.add('show');
-                ui.waterAlert.classList.remove('show', 'danger');
-            } else {
+            // 決定目前應該顯示哪一個最高優先級警報（加入遲滯緩衝避免臨界值跳動）
+            let targetAlert = 'none';
+            if (!gameState.isGameOver) {
+                if (bugs.length > 0) {
+                    targetAlert = 'bug';
+                } else if (gameState.water >= 90 || (lastAlertType === 'water-danger' && gameState.water >= 88)) {
+                    targetAlert = 'water-danger';
+                } else if (gameState.water > 85 || (lastAlertType === 'water-high' && gameState.water > 83)) {
+                    targetAlert = 'water-high';
+                } else if (gameState.water < 50 || (lastAlertType === 'water-low' && gameState.water < 52)) {
+                    targetAlert = 'water-low';
+                } else if (gameState.weather === 'heatwave') {
+                    targetAlert = 'heatwave';
+                }
+            }
+
+            const nowMs = Date.now();
+            // 除非變成更高緊急度（如小飛蟲），否則至少保持 0.6 秒才切換，防止輪流閃
+            if (targetAlert !== lastAlertType && (targetAlert === 'bug' || nowMs - lastAlertChangeTime > 600)) {
+                lastAlertType = targetAlert;
+                lastAlertChangeTime = nowMs;
+
                 ui.bugAlert.classList.remove('show');
                 ui.heatAlert.classList.remove('show');
                 ui.waterAlert.classList.remove('show', 'danger');
+
+                if (targetAlert === 'bug') {
+                    ui.bugAlert.classList.add('show');
+                } else if (targetAlert === 'water-danger') {
+                    ui.waterAlert.textContent = '🚨 紅色警戒！水分太滿快淹水啦！';
+                    ui.waterAlert.classList.add('show', 'danger');
+                } else if (targetAlert === 'water-high') {
+                    ui.waterAlert.textContent = '💧 水分太多了！先別澆水，快曬曬太陽～';
+                    ui.waterAlert.classList.add('show');
+                } else if (targetAlert === 'water-low') {
+                    ui.waterAlert.textContent = '💧 水分低於50%啦！快按【澆澆水】補水！';
+                    ui.waterAlert.classList.add('show');
+                } else if (targetAlert === 'heatwave') {
+                    ui.heatAlert.classList.add('show');
+                }
             }
 
             ui.stageEmoji.textContent = gameState.stage === 4 ? gameState.flowerType.emoji : STAGES[gameState.stage].emoji;
