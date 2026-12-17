@@ -71,11 +71,16 @@
             pointer-events: none;
         }
 
-        body.ar-mode {
+        body.ar-mode,
+        body.ar-mode.night-mode {
             background: transparent !important;
         }
         body.ar-mode #camera-feed {
             display: block;
+            transition: filter 0.6s ease;
+        }
+        body.ar-mode.night-mode #camera-feed {
+            filter: brightness(0.62) contrast(1.05);
         }
         body.ar-mode .cloud {
             opacity: 0 !important;
@@ -285,6 +290,7 @@
         .bug-alert.show {
             display: flex;
         }
+
         /* 熱浪來襲警報橫幅 */
         .heat-alert {
             position: fixed;
@@ -310,6 +316,7 @@
         .heat-alert.show {
             display: flex;
         }
+
         /* 水分過多/過少警報橫幅 */
         .water-alert {
             position: fixed;
@@ -1128,7 +1135,6 @@
             if (gameState.hasShownBloomModal) return;
             gameState.hasShownBloomModal = true;
 
-            // 解鎖圖鑑
             if (!gameState.unlockedFlowers.includes(gameState.flowerType.id)) {
                 gameState.unlockedFlowers.push(gameState.flowerType.id);
                 try {
@@ -1150,11 +1156,10 @@
          * 5. 互動事件處理
          * ==========================================
          */
-        // 澆水按鈕 (1秒冷卻，灰色冷卻樣式)
         document.getElementById('btn-water').addEventListener('click', () => {
             if (gameState.isGameOver || gameState.waterCooldown > 0) return;
             sound.playWater();
-            gameState.waterCooldown = 1; // 顯示 1 秒冷卻
+            gameState.waterCooldown = 1;
             gameState.water = Math.min(100, gameState.water + 18);
             gameState.potBounce = 0.8;
             gameState.wateringCanAnim = 1.0;
@@ -1173,7 +1178,6 @@
             updateUI();
         });
 
-        // 曬太陽 / 遮陽切換按鈕
         ui.btnSun.addEventListener('click', () => {
             if (gameState.isGameOver) return;
             gameState.isSunActive = !gameState.isSunActive;
@@ -1193,11 +1197,9 @@
                 setSpeech("拉上遮陽棚，在涼爽的晚風中休息一會兒～🌙", true);
             }
         });
-        // 預設白天狀態
         ui.btnSun.classList.add('active-sun');
         ui.sunBtnLabel.textContent = '曬太陽中';
 
-        // 摸摸頭按鈕
         function petPlant() {
             if (gameState.isGameOver) return;
             sound.playPet();
@@ -1219,11 +1221,10 @@
 
         document.getElementById('btn-pet').addEventListener('click', petPlant);
 
-        // 施肥按鈕 (2秒冷卻，成長更快)
         ui.btnFert.addEventListener('click', () => {
             if (gameState.fertCooldown > 0 || gameState.isGameOver) return;
             sound.playLevelUp();
-            gameState.fertCooldown = 2; // 顯示 2 秒冷卻
+            gameState.fertCooldown = 2;
             gameState.exp = Math.min(100, gameState.exp + 14);
             gameState.hp = Math.min(100, gameState.hp + 20);
             gameState.potBounce = 1.0;
@@ -1234,7 +1235,6 @@
             updateUI();
         });
 
-        // 重新挑戰按鈕
         document.getElementById('btn-retry').addEventListener('click', () => {
             document.getElementById('gameover-modal').classList.remove('show');
             resetGame();
@@ -1274,7 +1274,6 @@
             const x = (clientX - rect.left) * scaleX;
             const y = (clientY - rect.top) * scaleY;
 
-            // 1. 優先檢查是否點到小飛蟲（加大感應範圍，小朋友更容易點到）
             for (let i = bugs.length - 1; i >= 0; i--) {
                 const b = bugs[i];
                 if (Math.hypot(x - b.x, y - b.y) < 65 * Math.max(scaleX, scaleY)) {
@@ -1289,7 +1288,6 @@
                 }
             }
 
-            // 2. 檢查是否點到花盆或植物區域
             const centerX = canvas.width / 2;
             const centerY = canvas.height * 0.62;
             if (Math.hypot(x - centerX, y - centerY) < 130 * Math.max(scaleX, scaleY)) {
@@ -1301,7 +1299,6 @@
             handleCanvasTap(e.clientX, e.clientY);
         });
 
-        // 實境相機 (AR) 開關
         let cameraStream = null;
         const btnAr = document.getElementById('btn-ar');
         const videoEl = document.getElementById('camera-feed');
@@ -1376,7 +1373,6 @@
             });
         }
 
-        // 開花彈窗按鈕
         document.getElementById('btn-keep-admiring').addEventListener('click', () => {
             document.getElementById('bloom-modal').classList.remove('show');
             document.getElementById('btn-replant').classList.add('show');
@@ -1762,7 +1758,6 @@
                 ctx.save();
                 ctx.translate(b.x, b.y);
 
-                // 醒目的閃爍提示圈，方便點擊
                 const ringPulse = 1 + Math.sin(b.wingPhase * 0.4) * 0.2;
                 ctx.strokeStyle = 'rgba(239, 68, 68, 0.85)';
                 ctx.lineWidth = 3;
